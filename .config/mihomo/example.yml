@@ -3,6 +3,7 @@ allow-lan: false
 mode: rule
 log-level: warning
 ipv6: false
+find-process-mode: always
 
 # Sniffer заменяет sing-box "sniff" actions
 sniffer:
@@ -52,8 +53,18 @@ tun:
     - tcp://any:53
 
 proxies:
+  - name: wg
+    type: wireguard
+    udp: true
+    server: host
+    port: port
+    ip: your_ip
+    public-key: pbk
+    private-key: pvk
+    pre-shared-key: psk
   - name: vless
     type: vless
+    udp: true
     server: changeme
     port: 443
     uuid: changeme
@@ -65,30 +76,30 @@ proxies:
     reality-opts:
       public-key: changeme
       short-id: changeme
-  - name: wg
-    type: wireguard
-    server: host
-    port: port
-    ip: your_ip
-    public-key: pbk
-    private-key: pvk
-    pre-shared-key: psk
   # From naive config (listen)
-  - name: naive
+  - name: naive-ru
     type: socks5
     server: 127.0.0.1
     port: 1080
     username: local_user
     password: local_pass
+  - name: naive-de
+    type: socks5
+    server: 127.0.0.1
+    port: 1081
+    username: local_user
+    password: local_pass
 
 proxy-groups:
   - name: PROXY
-    type: fallback
+    type: url-test
     proxies:
       - wg
-      - vless
-      - naive
+      #  - vless
+      - naive-ru
+      - naive-de
     url: https://cp.cloudflare.com
+    tolerance: 50
     interval: 300
     timeout: 5000
     lazy: true
@@ -109,6 +120,9 @@ rules:
   - GEOSITE,category-ru,DIRECT
   - GEOIP,LAN,DIRECT
 
+  # Discord — TCP/домены
+  - GEOSITE,discord,PROXY
+
   # Только эти процессы туннелируются (как в sing-box process_name)
   - PROCESS-NAME,pacman,PROXY
   - PROCESS-NAME,yay,PROXY
@@ -119,11 +133,15 @@ rules:
   - PROCESS-NAME,git,PROXY
   - PROCESS-NAME,chrome,PROXY
   - PROCESS-NAME,chromium,PROXY
+  - PROCESS-NAME,librewolf,PROXY
   - PROCESS-NAME,firefox,PROXY
   - PROCESS-NAME,Telegram,PROXY
+  - PROCESS-NAME,tele,PROXY
   - PROCESS-NAME,wget,PROXY
   - PROCESS-NAME,lowfi,PROXY
   - PROCESS-NAME,go,PROXY
+  - PROCESS-NAME,beet,PROXY
+  - PROCESS-NAME,opencode,PROXY
 
   # Всё остальное — напрямую (sing-box final: direct)
   - MATCH,DIRECT
